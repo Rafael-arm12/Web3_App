@@ -31,7 +31,7 @@ function App() {
           className={`tab-button ${activeTab === 'pptx' ? 'active' : ''}`}
           onClick={() => setActiveTab('pptx')}
         >
-          🗂️ PPTX (Excel)
+          🗂️ Constancias notariadas
         </button>
       </nav>
 

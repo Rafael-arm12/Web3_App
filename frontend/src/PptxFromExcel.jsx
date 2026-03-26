@@ -112,7 +112,7 @@ function PptxFromExcel() {
 
   return (
     <div className="tab-content">
-      <h2>Flujo: PPTX desde Excel</h2>
+      <h2>Emisión de Constancias Notariadas</h2>
       <p className="description">
         Sube un Excel con las columnas: <strong>Nombre, Curso, Fecha, Duración, Lugar, Descripción, Firma</strong>.
         Se generará un PPTX por fila usando el template en <code>backend/assets/en-blanco.pptx</code>,
