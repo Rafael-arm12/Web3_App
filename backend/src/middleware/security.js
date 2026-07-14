@@ -13,6 +13,11 @@ function parseAllowedOrigins() {
     .map((o) => o.trim())
     .filter(Boolean);
 
+  const frontendUrl = process.env.FRONTEND_URL?.trim();
+  if (frontendUrl && !fromEnv.includes(frontendUrl)) {
+    fromEnv.push(frontendUrl);
+  }
+
   if (fromEnv.length) return fromEnv;
 
   if (!IS_PROD) {

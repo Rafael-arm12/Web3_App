@@ -12,18 +12,19 @@ function secureCompareStrings(provided, expected) {
 
 function validateSecurityConfig() {
   const warnings = [];
-  const errors = [];
 
   const apiKey = process.env.API_KEY?.trim();
-  const cors = process.env.CORS_ORIGINS?.trim();
+  const cors = process.env.CORS_ORIGINS?.trim() || process.env.FRONTEND_URL?.trim();
   const allowInsecureDev = process.env.ALLOW_INSECURE_DEV === 'true';
 
   if (!apiKey) {
     if (IS_PROD) {
-      errors.push('API_KEY es obligatoria en producción.');
+      warnings.push(
+        'API_KEY no definida: el servicio arranca, pero emitir/registrar responderá 503 hasta configurarla en Render.'
+      );
     } else if (!allowInsecureDev) {
       warnings.push(
-        'API_KEY no definida. Define API_KEY en backend/.env o ALLOW_INSECURE_DEV=true solo para pruebas locales.'
+        'API_KEY no definida. Ejecuta npm run setup:security o define ALLOW_INSECURE_DEV=true solo en local.'
       );
     }
   } else if (apiKey.length < 32) {
@@ -31,7 +32,9 @@ function validateSecurityConfig() {
   }
 
   if (IS_PROD && !cors) {
-    errors.push('CORS_ORIGINS es obligatorio en producción (URL de Vercel).');
+    warnings.push(
+      'CORS_ORIGINS o FRONTEND_URL no definidos: configura la URL de Vercel en Render para que el frontend pueda conectar.'
+    );
   }
 
   if (!process.env.PINATA_JWT?.trim()) warnings.push('PINATA_JWT no configurado.');
@@ -39,7 +42,7 @@ function validateSecurityConfig() {
   if (!process.env.PRIVATE_KEY?.trim()) warnings.push('PRIVATE_KEY no configurado.');
   if (!process.env.CONTRACT_ADDRESS?.trim()) warnings.push('CONTRACT_ADDRESS no configurado.');
 
-  return { warnings, errors, ok: errors.length === 0 };
+  return { warnings };
 }
 
 module.exports = {

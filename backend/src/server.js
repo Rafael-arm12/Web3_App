@@ -302,13 +302,8 @@ app.post('/verify', writeLimiter, async (req, res) => {
 
 app.use(globalErrorHandler);
 
-const { warnings, errors, ok } = validateSecurityConfig();
+const { warnings } = validateSecurityConfig();
 for (const w of warnings) console.warn(`⚠️  Seguridad: ${w}`);
-for (const e of errors) console.error(`🛑 Seguridad: ${e}`);
-if (!ok) {
-  console.error('🛑 Servidor detenido: corrige la configuración de seguridad antes de arrancar en producción.');
-  process.exit(1);
-}
 
 app.listen(PORT, () => {
   console.log(`🚀 Servidor backend en http://localhost:${PORT}`);

@@ -21,7 +21,7 @@
 |------|------------------|-------------------|
 | 1 | `NODE_ENV=production` | — |
 | 2 | `API_KEY=<secreto 64 hex>` | `VITE_API_KEY=<mismo valor>` |
-| 3 | `CORS_ORIGINS=https://tu-app.vercel.app` | — |
+| 3 | `CORS_ORIGINS=https://tu-app.vercel.app` **o** `FRONTEND_URL=https://tu-app.vercel.app` | — |
 | 4 | Redeploy ambos servicios | Redeploy tras cambiar env |
 
 Generar clave:
