@@ -1,6 +1,7 @@
 const fs = require('fs');
 const path = require('path');
 const JSZip = require('jszip');
+const { getConstanciaPdfBuffer } = require('./pptxToPdfService');
 
 const TEMPLATE_PATH = path.join(__dirname, '..', 'assets', 'en-blanco.pptx');
 
@@ -106,8 +107,25 @@ async function generatePptxZipFromRows(rows) {
   return zipBuffer;
 }
 
+/**
+ * Mismo origen que generatePptxZipFromRows pero cada fila se exporta a PDF (PPTX → PNG → PDF).
+ */
+async function generatePdfZipFromRows(rows) {
+  const entries = await generatePptxEntriesFromRows(rows);
+  const outZip = new JSZip();
+
+  for (const entry of entries) {
+    const { buffer: pdfBuffer } = await getConstanciaPdfBuffer(entry.buffer, entry.payload);
+    const pdfName = entry.fileName.replace(/\.pptx$/i, '.pdf');
+    outZip.file(pdfName, pdfBuffer);
+  }
+
+  return outZip.generateAsync({ type: 'nodebuffer' });
+}
+
 module.exports = {
   generatePptxZipFromRows,
-  generatePptxEntriesFromRows
+  generatePptxEntriesFromRows,
+  generatePdfZipFromRows
 };
 

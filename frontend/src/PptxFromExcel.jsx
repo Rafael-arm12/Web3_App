@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import './App.css';
 import './ContractForm.css';
+import { getApiAuthHeaders } from './api';
 
 const BACKEND_URL = import.meta.env.VITE_BACKEND_URL ?? (import.meta.env.DEV ? '' : 'http://localhost:3001');
 const BACKEND_URL_SAFE =
@@ -10,6 +11,7 @@ function PptxFromExcel() {
   const [file, setFile] = useState(null);
   const [loading, setLoading] = useState(false);
   const [downloadingZip, setDownloadingZip] = useState(false);
+  const [downloadingPdfZip, setDownloadingPdfZip] = useState(false);
   const [error, setError] = useState(null);
   const [results, setResults] = useState(null);
 
@@ -49,6 +51,7 @@ function PptxFromExcel() {
       const url = BACKEND_URL_SAFE ? `${BACKEND_URL_SAFE}/pptx/excel` : '/pptx/excel';
       const response = await fetch(url, {
         method: 'POST',
+        headers: getApiAuthHeaders(),
         body: formData
       });
 
@@ -74,6 +77,47 @@ function PptxFromExcel() {
     }
   };
 
+  const handleDownloadPdfZip = async () => {
+    if (!file) {
+      setError('Selecciona un archivo Excel para generar el ZIP en PDF.');
+      return;
+    }
+
+    setDownloadingPdfZip(true);
+    setError(null);
+    try {
+      const formData = new FormData();
+      formData.append('file', file);
+
+      const url = BACKEND_URL_SAFE ? `${BACKEND_URL_SAFE}/pptx/excel/pdf` : '/pptx/excel/pdf';
+      const response = await fetch(url, {
+        method: 'POST',
+        headers: getApiAuthHeaders(),
+        body: formData
+      });
+
+      if (!response.ok) {
+        const text = await response.text();
+        throw new Error(text || 'Error al generar ZIP de constancias en PDF');
+      }
+
+      const blob = await response.blob();
+      const objectUrl = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = objectUrl;
+      a.download = `constancias_pdf_${Date.now()}.zip`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(objectUrl);
+    } catch (err) {
+      console.error('❌ Error al descargar ZIP PDF:', err);
+      setError(err.message || 'Error al descargar ZIP PDF');
+    } finally {
+      setDownloadingPdfZip(false);
+    }
+  };
+
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (!file) {
@@ -92,6 +136,7 @@ function PptxFromExcel() {
 
       const response = await fetch(url, {
         method: 'POST',
+        headers: getApiAuthHeaders(),
         body: formData
       });
 
@@ -115,8 +160,9 @@ function PptxFromExcel() {
       <h2>Emisión de Constancias Notariadas</h2>
       <p className="description">
         Sube un Excel con las columnas: <strong>Nombre, Curso, Fecha, Duración, Lugar, Descripción, Firma</strong>.
-        Se generará un PPTX por fila usando el template en <code>backend/assets/en-blanco.pptx</code>,
-        se subirá a IPFS y se registrará en blockchain.
+        Se generará un PPTX por fila con el template <code>backend/assets/en-blanco.pptx</code>.
+        El PDF de cada constancia es la diapositiva exportada a imagen y embebida en PDF (mismos datos).
+        Al registrar, PPTX y PDF se suben a IPFS y cada uno queda anclado en blockchain (dos transacciones por fila).
       </p>
 
       <form onSubmit={handleSubmit} className="contract-form">
@@ -136,17 +182,30 @@ function PptxFromExcel() {
           )}
         </div>
 
-        <button type="submit" className="submit-button" disabled={loading || !file || downloadingZip}>
-          {loading ? 'Procesando constancias PPTX...' : '🚀 Generar, subir y registrar constancias PPTX'}
+        <button
+          type="submit"
+          className="submit-button"
+          disabled={loading || !file || downloadingZip || downloadingPdfZip}
+        >
+          {loading ? 'Procesando constancias...' : '🚀 Generar, subir y registrar (PPTX + PDF en IPFS y blockchain)'}
         </button>
 
         <button
           type="button"
           className="submit-button"
           onClick={handleDownloadZip}
-          disabled={!file || loading || downloadingZip}
+          disabled={!file || loading || downloadingZip || downloadingPdfZip}
         >
-          {downloadingZip ? 'Generando ZIP...' : '📦 Descargar ZIP con todas las constancias'}
+          {downloadingZip ? 'Generando ZIP...' : '📦 Descargar ZIP (todas las constancias PPTX)'}
+        </button>
+
+        <button
+          type="button"
+          className="submit-button"
+          onClick={handleDownloadPdfZip}
+          disabled={!file || loading || downloadingZip || downloadingPdfZip}
+        >
+          {downloadingPdfZip ? 'Generando PDF...' : '📄 Descargar ZIP (todas las constancias en PDF)'}
         </button>
       </form>
 
@@ -158,7 +217,7 @@ function PptxFromExcel() {
 
       {results && results.length > 0 && (
         <div className="alert alert-success">
-          <h3>📄 Resultado de constancias PPTX</h3>
+          <h3>📄 Resultado de constancias</h3>
           <p style={{ marginBottom: '0.5rem' }}>
             Total filas procesadas: <strong>{results.length}</strong>
           </p>
@@ -173,6 +232,7 @@ function PptxFromExcel() {
                   <th>Estado</th>
                   <th>Hash</th>
                   <th>PPTX</th>
+                  <th>PDF</th>
                   <th>Tx</th>
                 </tr>
               </thead>
@@ -186,7 +246,15 @@ function PptxFromExcel() {
                     <td style={{ color: row.success ? 'green' : 'red' }}>
                       {row.success ? '✅ OK' : '❌ Error'}
                     </td>
-                    <td className="cell-hash">{row.data?.fileHashHex ? <code>{row.data.fileHashHex}</code> : '-'}</td>
+                    <td className="cell-hash">
+                      {row.data?.fileHashHex ? (
+                        <code title={row.data.pdfFileHashHex ? `PDF: ${row.data.pdfFileHashHex}` : undefined}>
+                          {row.data.fileHashHex}
+                        </code>
+                      ) : (
+                        '-'
+                      )}
+                    </td>
                     <td>
                       {row.data?.ipfsDownloadUrl || row.data?.ipfsUrl ? (
                         <a
@@ -202,14 +270,39 @@ function PptxFromExcel() {
                       )}
                     </td>
                     <td>
-                      {row.data?.txHash ? (
+                      {row.data?.pdfIpfsDownloadUrl || row.data?.pdfIpfsUrl ? (
                         <a
-                          href={`https://sepolia.etherscan.io/tx/${row.data.txHash}`}
+                          href={row.data?.pdfIpfsDownloadUrl || row.data?.pdfIpfsUrl}
                           target="_blank"
                           rel="noopener noreferrer"
+                          download={row.data?.pdfFileName || true}
                         >
-                          Ver Tx
+                          Descargar PDF
                         </a>
+                      ) : (
+                        '-'
+                      )}
+                    </td>
+                    <td>
+                      {row.data?.txHash ? (
+                        <div style={{ display: 'flex', flexDirection: 'column', gap: '0.25rem' }}>
+                          <a
+                            href={`https://sepolia.etherscan.io/tx/${row.data.txHash}`}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                          >
+                            Tx PPTX
+                          </a>
+                          {row.data?.pdfTxHash ? (
+                            <a
+                              href={`https://sepolia.etherscan.io/tx/${row.data.pdfTxHash}`}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                            >
+                              Tx PDF
+                            </a>
+                          ) : null}
+                        </div>
                       ) : row.error ? (
                         <span title={row.error}>{row.error.slice(0, 24)}…</span>
                       ) : (

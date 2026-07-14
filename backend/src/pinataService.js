@@ -88,7 +88,9 @@ async function pinFileToIPFS(fileBuffer, metadata = {}) {
       }
     );
 
-    console.log('✅ Archivo subido a Pinata:', response.data);
+    if (process.env.NODE_ENV !== 'production') {
+      console.log('✅ Archivo subido a Pinata, CID:', response.data?.IpfsHash);
+    }
 
     return response.data.IpfsHash; // Retorna el CID
 

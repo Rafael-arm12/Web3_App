@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import './ContractForm.css';
+import { getJsonApiHeaders } from './api';
 
 const BACKEND_URL = import.meta.env.VITE_BACKEND_URL ?? (import.meta.env.DEV ? '' : 'http://localhost:3001');
 
@@ -40,9 +41,7 @@ function ContractForm() {
 
       const response = await fetch(`${BACKEND_URL}/documents`, {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json'
-        },
+        headers: getJsonApiHeaders(),
         body: JSON.stringify(formData)
       });
 

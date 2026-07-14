@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import './VerifyPdf.css';
+import { getJsonApiHeaders } from './api';
 
 const BACKEND_URL = import.meta.env.VITE_BACKEND_URL ?? (import.meta.env.DEV ? '' : 'http://localhost:3001');
 
@@ -79,9 +80,7 @@ function VerifyPdf() {
       // Enviar hash al backend para verificar en blockchain
       const response = await fetch(`${BACKEND_URL}/verify`, {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json'
-        },
+        headers: getJsonApiHeaders(),
         body: JSON.stringify({ fileHashHex: calculatedHash })
       });
 

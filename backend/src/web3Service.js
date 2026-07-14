@@ -56,11 +56,16 @@ function initializeWeb3() {
 async function registerDocument(fileHash, ipfsCid) {
   try {
     const { contract, wallet } = initializeWeb3();
+    const isProd = process.env.NODE_ENV === 'production';
 
-    console.log('📝 Registrando documento en blockchain...');
-    console.log('   Emisor:', wallet.address);
-    console.log('   Hash:', '0x' + fileHash.toString('hex'));
-    console.log('   CID:', ipfsCid);
+    if (!isProd) {
+      console.log('📝 Registrando documento en blockchain...');
+      console.log('   Emisor:', wallet.address);
+      console.log('   Hash:', '0x' + fileHash.toString('hex'));
+      console.log('   CID:', ipfsCid);
+    } else {
+      console.log('📝 Registro on-chain iniciado (emisor', wallet.address.slice(0, 10) + '...)');
+    }
 
     // Convertir Buffer a bytes32
     const fileHashBytes32 = '0x' + fileHash.toString('hex');
