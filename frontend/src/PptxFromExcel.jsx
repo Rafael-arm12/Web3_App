@@ -1,11 +1,7 @@
 import React, { useState } from 'react';
 import './App.css';
 import './ContractForm.css';
-import { getApiAuthHeaders } from './api';
-
-const BACKEND_URL = import.meta.env.VITE_BACKEND_URL ?? (import.meta.env.DEV ? '' : 'http://localhost:3001');
-const BACKEND_URL_SAFE =
-  typeof BACKEND_URL === 'string' ? BACKEND_URL.trim().replace(/\/+$/, '') : '';
+import { buildApiUrl, getApiAuthHeaders } from './api';
 
 function PptxFromExcel() {
   const [file, setFile] = useState(null);
@@ -48,16 +44,29 @@ function PptxFromExcel() {
       const formData = new FormData();
       formData.append('file', file);
 
-      const url = BACKEND_URL_SAFE ? `${BACKEND_URL_SAFE}/pptx/excel` : '/pptx/excel';
-      const response = await fetch(url, {
-        method: 'POST',
-        headers: getApiAuthHeaders(),
-        body: formData
-      });
+      const url = buildApiUrl('/pptx/excel');
+      let response;
+      try {
+        response = await fetch(url, {
+          method: 'POST',
+          headers: getApiAuthHeaders(),
+          body: formData
+        });
+      } catch {
+        throw new Error(
+          'No se pudo conectar con el backend. Revisa VITE_BACKEND_URL en Vercel y CORS en Render.'
+        );
+      }
 
       if (!response.ok) {
         const text = await response.text();
-        throw new Error(text || 'Error al generar ZIP de constancias PPTX');
+        let message = text;
+        try {
+          message = JSON.parse(text).error || text;
+        } catch {
+          /* ignore */
+        }
+        throw new Error(message || 'Error al generar ZIP de constancias PPTX');
       }
 
       const blob = await response.blob();
@@ -89,16 +98,29 @@ function PptxFromExcel() {
       const formData = new FormData();
       formData.append('file', file);
 
-      const url = BACKEND_URL_SAFE ? `${BACKEND_URL_SAFE}/pptx/excel/pdf` : '/pptx/excel/pdf';
-      const response = await fetch(url, {
-        method: 'POST',
-        headers: getApiAuthHeaders(),
-        body: formData
-      });
+      const url = buildApiUrl('/pptx/excel/pdf');
+      let response;
+      try {
+        response = await fetch(url, {
+          method: 'POST',
+          headers: getApiAuthHeaders(),
+          body: formData
+        });
+      } catch {
+        throw new Error(
+          'No se pudo conectar con el backend. Revisa VITE_BACKEND_URL en Vercel y CORS en Render.'
+        );
+      }
 
       if (!response.ok) {
         const text = await response.text();
-        throw new Error(text || 'Error al generar ZIP de constancias en PDF');
+        let message = text;
+        try {
+          message = JSON.parse(text).error || text;
+        } catch {
+          /* ignore */
+        }
+        throw new Error(message || 'Error al generar ZIP de constancias en PDF');
       }
 
       const blob = await response.blob();
@@ -132,20 +154,33 @@ function PptxFromExcel() {
       const formData = new FormData();
       formData.append('file', file);
 
-      const url = BACKEND_URL_SAFE ? `${BACKEND_URL_SAFE}/pptx/excel/register` : '/pptx/excel/register';
-
-      const response = await fetch(url, {
-        method: 'POST',
-        headers: getApiAuthHeaders(),
-        body: formData
-      });
-
-      if (!response.ok) {
+      const data = await (async () => {
+        const url = buildApiUrl('/pptx/excel/register');
+        let response;
+        try {
+          response = await fetch(url, {
+            method: 'POST',
+            headers: getApiAuthHeaders(),
+            body: formData
+          });
+        } catch {
+          throw new Error(
+            'No se pudo conectar con el backend. Revisa VITE_BACKEND_URL en Vercel y CORS en Render.'
+          );
+        }
         const text = await response.text();
-        throw new Error(text || 'Error al generar/subir constancias PPTX');
-      }
+        let parsed = null;
+        try {
+          parsed = text ? JSON.parse(text) : null;
+        } catch {
+          if (!response.ok) throw new Error(text.slice(0, 200) || 'Error al registrar constancias');
+        }
+        if (!response.ok) {
+          throw new Error(parsed?.error || text || 'Error al registrar constancias');
+        }
+        return parsed;
+      })();
 
-      const data = await response.json();
       setResults(data.results || []);
     } catch (err) {
       console.error('❌ Error al generar/subir constancias PPTX:', err);

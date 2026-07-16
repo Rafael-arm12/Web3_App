@@ -1,8 +1,6 @@
 import React, { useState } from 'react';
 import './ContractForm.css';
-import { getJsonApiHeaders } from './api';
-
-const BACKEND_URL = import.meta.env.VITE_BACKEND_URL ?? (import.meta.env.DEV ? '' : 'http://localhost:3001');
+import { apiFetch, getJsonApiHeaders } from './api';
 
 function ContractForm() {
   const [formData, setFormData] = useState({
@@ -39,17 +37,11 @@ function ContractForm() {
     try {
       console.log('📤 Enviando datos al backend:', formData);
 
-      const response = await fetch(`${BACKEND_URL}/documents`, {
+      const data = await apiFetch('/documents', {
         method: 'POST',
         headers: getJsonApiHeaders(),
         body: JSON.stringify(formData)
       });
-
-      const data = await response.json();
-
-      if (!response.ok) {
-        throw new Error(data.error || 'Error al procesar el documento');
-      }
 
       console.log('✅ Respuesta del backend:', data);
 

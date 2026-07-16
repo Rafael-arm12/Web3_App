@@ -32,13 +32,33 @@ function parseAllowedOrigins() {
   return [];
 }
 
+function isOriginAllowed(origin, allowedList) {
+  if (!origin) return true;
+
+  if (allowedList.includes(origin)) return true;
+
+  if (process.env.CORS_ALLOW_VERCEL !== 'false') {
+    try {
+      const { protocol, hostname } = new URL(origin);
+      if (protocol === 'https:' && hostname.endsWith('.vercel.app')) {
+        return true;
+      }
+    } catch {
+      return false;
+    }
+  }
+
+  return false;
+}
+
 function createCorsMiddleware() {
   const allowed = parseAllowedOrigins();
 
   return cors({
     origin(origin, callback) {
-      if (!origin) return callback(null, true);
-      if (allowed.includes(origin)) return callback(null, true);
+      if (isOriginAllowed(origin, allowed)) {
+        return callback(null, true);
+      }
       return callback(new Error('Origen no permitido por CORS'));
     },
     methods: ['GET', 'POST', 'OPTIONS'],

@@ -1,8 +1,6 @@
 import React, { useState } from 'react';
 import './VerifyPdf.css';
-import { getJsonApiHeaders } from './api';
-
-const BACKEND_URL = import.meta.env.VITE_BACKEND_URL ?? (import.meta.env.DEV ? '' : 'http://localhost:3001');
+import { apiFetch, getJsonApiHeaders } from './api';
 
 function VerifyPdf() {
   const [file, setFile] = useState(null);
@@ -78,17 +76,11 @@ function VerifyPdf() {
       console.log('📤 Enviando hash al backend para verificación...');
 
       // Enviar hash al backend para verificar en blockchain
-      const response = await fetch(`${BACKEND_URL}/verify`, {
+      const data = await apiFetch('/verify', {
         method: 'POST',
         headers: getJsonApiHeaders(),
         body: JSON.stringify({ fileHashHex: calculatedHash })
       });
-
-      const data = await response.json();
-
-      if (!response.ok) {
-        throw new Error(data.error || 'Error al verificar el documento');
-      }
 
       console.log('✅ Respuesta del backend:', data);
 
