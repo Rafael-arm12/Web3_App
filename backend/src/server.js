@@ -106,12 +106,17 @@ function parseExcelUpload(req) {
 }
 
 app.get('/health', (req, res) => {
+  const apiKeySet = Boolean(process.env.API_KEY?.trim());
   res.json({
     status: 'OK',
     message: 'Backend Web3 PDF Registry funcionando correctamente',
     security: {
-      apiKeyRequired: Boolean(process.env.API_KEY?.trim()),
-      corsRestricted: Boolean(process.env.CORS_ORIGINS?.trim())
+      apiKeyConfigured: apiKeySet,
+      apiKeyEnforced: apiKeySet,
+      corsRestricted: Boolean(
+        process.env.CORS_ORIGINS?.trim() || process.env.FRONTEND_URL?.trim()
+      ),
+      vercelOriginsAllowed: process.env.CORS_ALLOW_VERCEL !== 'false'
     }
   });
 });
@@ -307,8 +312,14 @@ for (const w of warnings) console.warn(`⚠️  Seguridad: ${w}`);
 
 app.listen(PORT, () => {
   console.log(`🚀 Servidor backend en http://localhost:${PORT}`);
-  if (process.env.NODE_ENV === 'production' && !process.env.API_KEY?.trim()) {
-    console.warn('⚠️  API_KEY no configurada en producción.');
+  if (process.env.API_KEY?.trim()) {
+    console.log('🔐 API_KEY activa: las rutas de escritura exigen X-API-Key');
+  } else {
+    console.warn(
+      '⚠️  API_KEY no definida en el servidor (Render Environment). ' +
+        'Las rutas de escritura están abiertas con CORS + rate limit. ' +
+        'Recomendado: añade API_KEY en Render y VITE_API_KEY en Vercel (mismo valor).'
+    );
   }
   const addresses = web3Service.getVerifyContractAddresses();
   if (addresses.length) {

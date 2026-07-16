@@ -93,20 +93,11 @@ const registerLimiter = rateLimit({
 
 function requireApiKey(req, res, next) {
   const expected = process.env.API_KEY?.trim();
-  const allowInsecureDev = process.env.ALLOW_INSECURE_DEV === 'true';
 
+  // Sin API_KEY en el servidor: permitir peticiones (protección = CORS + rate limit).
+  // Cuando configures API_KEY en Render, también pon el mismo valor en VITE_API_KEY (Vercel).
   if (!expected) {
-    if (IS_PROD) {
-      return res.status(503).json({
-        error: 'API no configurada: falta API_KEY en el servidor.'
-      });
-    }
-    if (allowInsecureDev) {
-      return next();
-    }
-    return res.status(503).json({
-      error: 'API_KEY no configurada. Añádela a backend/.env o usa ALLOW_INSECURE_DEV=true solo en local.'
-    });
+    return next();
   }
 
   const provided =
@@ -114,7 +105,9 @@ function requireApiKey(req, res, next) {
     (req.get('Authorization') || '').replace(/^Bearer\s+/i, '').trim();
 
   if (!provided || !secureCompareStrings(provided, expected)) {
-    return res.status(401).json({ error: 'No autorizado' });
+    return res.status(401).json({
+      error: 'No autorizado. Verifica que VITE_API_KEY en Vercel coincida con API_KEY en Render.'
+    });
   }
 
   return next();

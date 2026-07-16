@@ -22,9 +22,6 @@ export function getBackendConfigError() {
   if (!import.meta.env.VITE_BACKEND_URL?.trim()) {
     return 'Falta VITE_BACKEND_URL en Vercel (URL HTTPS de tu backend en Render).';
   }
-  if (!import.meta.env.VITE_API_KEY?.trim()) {
-    return 'Falta VITE_API_KEY en Vercel (debe coincidir con API_KEY del backend en Render).';
-  }
   return null;
 }
 
